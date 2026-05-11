@@ -295,3 +295,7 @@ if (typeof window !== 'undefined') {
   window.getAllProjects = getAllProjects;
   window.getProjectById = getProjectById;
 }
+
+if (typeof module !== 'undefined' && typeof module.exports !== 'undefined') {
+  module.exports = { projects };
+}

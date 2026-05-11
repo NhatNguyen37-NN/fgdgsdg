@@ -100,6 +100,37 @@
                         Currently working with brands and institutions that value thoughtful design and meaningful 
                         connections. Available for select projects that push creative boundaries.
                     </p>
+
+                    <div class="about-tools reveal-on-scroll">
+                        <h3>Tools & Software</h3>
+                        <div class="tools-grid">
+                            <div class="tool-card" data-tool="Adobe Illustrator">
+                                <span class="tool-icon">Ai</span>
+                                <h4>Adobe Illustrator</h4>
+                                <p>Vector-driven identity and layout systems.</p>
+                            </div>
+                            <div class="tool-card" data-tool="Adobe Photoshop">
+                                <span class="tool-icon">Ps</span>
+                                <h4>Adobe Photoshop</h4>
+                                <p>High-end retouching, composites, and mood imagery.</p>
+                            </div>
+                            <div class="tool-card" data-tool="Figma">
+                                <span class="tool-icon">F</span>
+                                <h4>Figma</h4>
+                                <p>UI storytelling, prototyping, and collaborative workflows.</p>
+                            </div>
+                            <div class="tool-card" data-tool="DaVinci Resolve">
+                                <span class="tool-icon">DR</span>
+                                <h4>DaVinci Resolve</h4>
+                                <p>Cinematic color grading and polished motion direction.</p>
+                            </div>
+                            <div class="tool-card" data-tool="Adobe InDesign">
+                                <span class="tool-icon">Id</span>
+                                <h4>Adobe InDesign</h4>
+                                <p>Editorial systems, long-form layouts, and print design.</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="about-image">
                     <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=500&fit=crop" alt="Portrait">
@@ -115,7 +146,7 @@
                 <div class="contact-info">
                     <div class="contact-item">
                         <span class="contact-label">Email</span>
-                        <a href="mailto:hello@portfolio.com">hello@portfolio.com</a>
+                        <a href="mailto:hello@portfolio.com">caonguyen064@gmail.com</a>
                     </div>
                     <div class="contact-item">
                         <span class="contact-label">Instagram</span>
@@ -123,7 +154,7 @@
                     </div>
                     <div class="contact-item">
                         <span class="contact-label">Location</span>
-                        <span>New York, NY</span>
+                        <span>HCMC</span>
                     </div>
                 </div>
                 <div class="contact-form">
@@ -146,9 +177,47 @@
 
     <footer class="footer">
         <div class="container">
-            <p>&copy; 2024 Premium Portfolio. All rights reserved.</p>
+            <p>&copy; 2026 Portfolio. All rights reserved.</p>
         </div>
     </footer>
+
+    <!-- Project Showcase Modal -->
+    <div id="project-modal" class="project-modal">
+        <div class="project-modal-overlay" id="project-modal-overlay"></div>
+        <div class="project-modal-panel">
+            <button class="project-modal-close" id="project-modal-close" aria-label="Close project view">&times;</button>
+            <div class="project-modal-nav">
+                <button class="project-modal-nav-btn" id="project-modal-prev">Previous</button>
+                <button class="project-modal-nav-btn" id="project-modal-next">Next</button>
+            </div>
+            <div class="project-modal-content">
+                <div class="project-modal-hero reveal-on-scroll">
+                    <div class="project-modal-cover">
+                        <img id="project-modal-cover" src="" alt="">
+                        <div class="project-modal-cover-gradient"></div>
+                        <div class="project-modal-copy">
+                            <span id="project-modal-category" class="project-modal-category"></span>
+                            <h2 id="project-modal-title" class="project-modal-title"></h2>
+                            <p id="project-modal-description" class="project-modal-description"></p>
+                            <div class="project-modal-meta">
+                                <span id="project-modal-year"></span>
+                                <span class="project-modal-scope">Case study • Image-led • Luxury minimalism</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="project-modal-body">
+                    <div class="project-modal-intro reveal-on-scroll">
+                        <p class="project-modal-text">A cinematic exploration of craft, composition and emotional nuance. Each image is presented as part of a unified visual narrative built for immersive viewing.</p>
+                    </div>
+                    <div class="project-modal-gallery-section reveal-on-scroll">
+                        <h3>Gallery</h3>
+                        <div class="project-modal-gallery" id="project-modal-gallery"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Lightbox Modal for Fullscreen Image Preview -->
     <div id="lightbox" class="lightbox">

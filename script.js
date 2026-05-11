@@ -8,6 +8,8 @@ let currentImageIndex = 0;
 document.addEventListener('DOMContentLoaded', function() {
     initializeProjects();
     initializeLightbox();
+    initializeProjectModal();
+    initializeToolCards();
     initializeLazyLoading();
     initializeScrollReveal();
 });
@@ -54,89 +56,94 @@ function renderProjects(projectsList, container, sectionId) {
 // Create a project card element
 function createProjectCard(project, sectionId, index) {
     const card = document.createElement('div');
-    card.className = 'project-card';
     card.dataset.projectId = project.id;
     card.dataset.section = sectionId;
     card.dataset.index = index;
 
-    // Set aspect ratio based on project orientation
-    const aspectRatio = project.orientation === 'portrait' ? '3/4' :
-                       project.orientation === 'square' ? '1/1' : '4/3';
-    card.style.setProperty('--aspect-ratio', aspectRatio);
+    const orientation = project.orientation || 'landscape';
+    card.className = `project-card project-card--${orientation}`;
+
+    const accentImage = project.gallery && project.gallery.length > 1 ? project.gallery[1] : project.cover;
+    const layout = determineProjectCardLayout(project, index, sectionId);
+    card.style.setProperty('--span', layout.span);
+    card.style.setProperty('--row-span', layout.rowSpan);
 
     card.innerHTML = `
-        <div class="project-image">
-            <img data-src="${project.cover}"
-                 alt="${project.title}"
-                 data-loaded="false"
-                 loading="lazy"
-                 onerror="handleImageError(this)">
-            <div class="project-overlay">
-                <div class="project-info">
-                    <span class="project-category">${project.category}</span>
-                    <h3 class="project-title">${project.title}</h3>
-                    <p class="project-desc">${project.description}</p>
-                    <span class="project-year">${project.year}</span>
-                </div>
+        <div class="project-card-inner">
+            <div class="project-card-hero">
+                <img data-src="${project.cover}"
+                     alt="${project.title}"
+                     data-loaded="false"
+                     loading="lazy"
+                     onerror="handleImageError(this)">
+            </div>
+            <div class="project-card-accent">
+                <img data-src="${accentImage}"
+                     alt="${project.title} accent"
+                     data-loaded="false"
+                     loading="lazy"
+                     onerror="handleImageError(this)">
+            </div>
+            <div class="project-card-meta">
+                <span class="project-card-category">${project.category}</span>
+                <h3 class="project-card-title">${project.title}</h3>
+                <p class="project-card-desc">${project.description}</p>
+                <span class="project-year">${project.year}</span>
             </div>
         </div>
     `;
 
-    // Add click event for lightbox
-    card.addEventListener('click', () => openLightbox(project, sectionId));
-
-    // Add mouse follow effect
+    card.addEventListener('click', () => openProjectModal(project.id));
     addMouseFollowEffect(card);
 
     return card;
 }
-                       (project.gallery[0].orientation === 'portrait' ? '3/4' :
-                        project.gallery[0].orientation === 'square' ? '1/1' : '4/3') : '4/3';
-    card.style.setProperty('--aspect-ratio', aspectRatio);
 
-    card.innerHTML = `
-        <div class="project-image">
-            <img data-src="${project.coverImage}"
-                 alt="${project.title}"
-                 data-loaded="false"
-                 loading="lazy">
-            <div class="project-overlay">
-                <div class="project-info">
-                    <span class="project-category">${project.category}</span>
-                    <h3 class="project-title">${project.title}</h3>
-                    <p class="project-desc">${project.description}</p>
-                    <span class="project-year">${project.year}</span>
-                </div>
-            </div>
-        </div>
-    `;
+function determineProjectCardLayout(project, index, sectionId) {
+    const base = project.orientation || 'landscape';
+    let span = base === 'portrait' ? 4 : base === 'square' ? 5 : 6;
+    let rowSpan = base === 'portrait' ? 3 : 2;
 
-    // Add click event for lightbox
-    card.addEventListener('click', () => openLightbox(project, category));
+    if (project.featured || sectionId === 'featured-projects') {
+        span = 12;
+        rowSpan = 2;
+    }
 
-    // Add mouse follow effect
-    addMouseFollowEffect(card);
+    const pattern = index % 5;
+    if (pattern === 1) {
+        span = Math.min(12, span + 2);
+    } else if (pattern === 2) {
+        span = Math.max(3, span - 1);
+    } else if (pattern === 3 && base === 'portrait') {
+        rowSpan = 4;
+    }
 
-    return card;
+    if (sectionId === 'personal-explorations' && base === 'portrait') {
+        span = 4;
+        rowSpan = 3;
+    }
+
+    return { span, rowSpan };
 }
 
 // Mouse follow effect for project cards
 function addMouseFollowEffect(card) {
-    const image = card.querySelector('.project-image img');
+    const image = card.querySelector('.project-card-hero img');
+    if (!image) return;
 
     card.addEventListener('mousemove', (e) => {
         const rect = card.getBoundingClientRect();
         const x = (e.clientX - rect.left) / rect.width;
         const y = (e.clientY - rect.top) / rect.height;
 
-        const moveX = (x - 0.5) * 20;
-        const moveY = (y - 0.5) * 20;
+        const moveX = (x - 0.5) * 16;
+        const moveY = (y - 0.5) * 16;
 
-        image.style.transform = `translate(${moveX}px, ${moveY}px) scale(1.1)`;
+        image.style.transform = `translate(${moveX}px, ${moveY}px) scale(1.08)`;
     });
 
     card.addEventListener('mouseleave', () => {
-        image.style.transform = 'scale(1.1)';
+        image.style.transform = 'scale(1.08)';
     });
 }
 
@@ -175,18 +182,172 @@ function initializeLightbox() {
     });
 }
 
-function openLightbox(project, sectionId) {
-    // Create gallery from project images
+function initializeProjectModal() {
+    const modal = document.getElementById('project-modal');
+    const overlay = document.getElementById('project-modal-overlay');
+    const closeBtn = document.getElementById('project-modal-close');
+    const prevBtn = document.getElementById('project-modal-prev');
+    const nextBtn = document.getElementById('project-modal-next');
+
+    if (!modal) return;
+
+    [overlay, closeBtn].forEach(el => {
+        if (el) el.addEventListener('click', closeProjectModal);
+    });
+
+    if (prevBtn) prevBtn.addEventListener('click', showPrevProject);
+    if (nextBtn) nextBtn.addEventListener('click', showNextProject);
+
+    document.addEventListener('keydown', (e) => {
+        if (!modal.classList.contains('active')) return;
+
+        switch (e.key) {
+            case 'Escape':
+                closeProjectModal();
+                break;
+            case 'ArrowLeft':
+                showPrevProject();
+                break;
+            case 'ArrowRight':
+                showNextProject();
+                break;
+        }
+    });
+}
+
+let currentProjectIndex = 0;
+let revealObserver;
+
+function openProjectModal(projectId) {
+    const index = projects.findIndex(item => item.id === projectId);
+    if (index === -1) return;
+
+    currentProjectIndex = index;
+    renderProjectModal(projects[currentProjectIndex]);
+
+    const modal = document.getElementById('project-modal');
+    modal.classList.add('active');
+    document.body.classList.add('modal-open');
+}
+
+function closeProjectModal() {
+    const modal = document.getElementById('project-modal');
+    modal.classList.remove('active');
+    document.body.classList.remove('modal-open');
+}
+
+function showPrevProject() {
+    currentProjectIndex = (currentProjectIndex - 1 + projects.length) % projects.length;
+    renderProjectModal(projects[currentProjectIndex]);
+}
+
+function showNextProject() {
+    currentProjectIndex = (currentProjectIndex + 1) % projects.length;
+    renderProjectModal(projects[currentProjectIndex]);
+}
+
+function renderProjectModal(project) {
+    const cover = document.getElementById('project-modal-cover');
+    const title = document.getElementById('project-modal-title');
+    const category = document.getElementById('project-modal-category');
+    const description = document.getElementById('project-modal-description');
+    const year = document.getElementById('project-modal-year');
+    const galleryContainer = document.getElementById('project-modal-gallery');
+
+    if (!cover || !title || !category || !description || !year || !galleryContainer) return;
+
+    cover.src = project.cover;
+    cover.alt = project.title;
+    cover.onclick = () => openLightbox(project, 0);
+
+    title.textContent = project.title;
+    category.textContent = project.category;
+    description.textContent = project.description;
+    year.textContent = project.year || '2024';
+
+    galleryContainer.innerHTML = project.gallery.map((src, index) => {
+        const layoutClass = getModalGalleryLayoutClass(index);
+        return `
+            <div class="project-modal-gallery-item project-modal-gallery-item--${layoutClass} reveal-on-scroll">
+                <button type="button" class="gallery-thumb" data-index="${index + 1}">
+                    <img src="${src}" alt="${project.title} image ${index + 1}">
+                </button>
+            </div>
+        `;
+    }).join('');
+
+    galleryContainer.querySelectorAll('.gallery-thumb').forEach(button => {
+        button.addEventListener('click', () => {
+            const startIndex = Number(button.dataset.index) || 0;
+            openLightbox(project, startIndex);
+        });
+    });
+
+    if (revealObserver) {
+        galleryContainer.querySelectorAll('.reveal-on-scroll').forEach(el => revealObserver.observe(el));
+    }
+}
+
+function getModalGalleryLayoutClass(index) {
+    const pattern = index % 5;
+    switch (pattern) {
+        case 0:
+            return 'large';
+        case 1:
+            return 'tall';
+        case 2:
+            return 'wide';
+        case 3:
+            return 'medium';
+        default:
+            return 'classic';
+    }
+}
+
+function initializeToolCards() {
+    document.querySelectorAll('.tool-card').forEach(card => {
+        card.addEventListener('mousemove', (event) => {
+            const rect = card.getBoundingClientRect();
+            const x = ((event.clientX - rect.left) / rect.width - 0.5) * 16;
+            const y = ((event.clientY - rect.top) / rect.height - 0.5) * 16;
+            card.style.setProperty('--tx', `${x}px`);
+            card.style.setProperty('--ty', `${y}px`);
+        });
+
+        card.addEventListener('mouseleave', () => {
+            card.style.setProperty('--tx', '0px');
+            card.style.setProperty('--ty', '0px');
+        });
+    });
+}
+
+function initializeScrollReveal() {
+    revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('revealed');
+                revealObserver.unobserve(entry.target);
+            }
+        });
+    }, {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    });
+
+    document.querySelectorAll('.reveal-on-scroll, .project-card').forEach(card => {
+        revealObserver.observe(card);
+    });
+}
+
+function openLightbox(project, startIndex = 0) {
     currentGallery = [];
 
-    // Add cover image first
     currentGallery.push({
         src: project.cover,
-        alt: project.title,
+        alt: `${project.title} - Cover`,
         caption: `${project.title} - Cover`
     });
 
-    // Add gallery images
     if (project.gallery && project.gallery.length > 0) {
         project.gallery.forEach((imageSrc, index) => {
             currentGallery.push({
@@ -197,7 +358,7 @@ function openLightbox(project, sectionId) {
         });
     }
 
-    currentImageIndex = 0;
+    currentImageIndex = startIndex;
     updateLightboxImage();
     document.getElementById('lightbox').classList.add('active');
     document.body.style.overflow = 'hidden';
@@ -205,7 +366,12 @@ function openLightbox(project, sectionId) {
 
 function closeLightbox() {
     document.getElementById('lightbox').classList.remove('active');
-    document.body.style.overflow = '';
+    const projectModal = document.getElementById('project-modal');
+    if (projectModal && projectModal.classList.contains('active')) {
+        document.body.style.overflow = 'hidden';
+    } else {
+        document.body.style.overflow = '';
+    }
 }
 
 function showPrevImage() {
@@ -291,7 +457,7 @@ function initializeScrollReveal() {
 
 // Progressive enhancement: Add loading states
 function addLoadingStates() {
-    const images = document.querySelectorAll('.project-image img');
+    const images = document.querySelectorAll('.project-card-hero img, .project-card-accent img');
 
     images.forEach(img => {
         img.addEventListener('load', function() {
